@@ -22,33 +22,30 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate Android SDK
+      - name: Install Android SDK packages
         shell: bash
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
-          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
-          fi
-          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo "::error::Android SDK command-line tools/sdkmanager not found"
-            exit 1
-          fi
-          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-          echo "Using SDK manager: $SDKMANAGER"
-
-      - name: Accept Android SDK licenses and install required SDK
-        shell: bash
-        run: |
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Create CI debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v             -keystore debug.keystore             -storepass android             -alias androiddebugkey             -keypass android             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=Android Debug,O=Android,C=US"
+          test -s debug.keystore
 
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -56,6 +53,7 @@ jobs:
       - name: Verify project and Gradle wrapper
         shell: bash
         run: |
+          set -euo pipefail
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
           test -f gradle/wrapper/gradle-wrapper.properties
@@ -63,29 +61,22 @@ jobs:
           chmod +x ./gradlew
           java -version
           ./gradlew --version
-          echo "Gradle wrapper and Android project files verified."
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:testDebugUnitTest
 
       - name: Build debug APK
-        shell: bash
-        run: |
-          ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:assembleDebug
 
       - name: Verify APK
-        id: verify
         shell: bash
         run: |
+          set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -s "$APK" ]; then
-            echo "::error::APK was not generated at $APK"
-            find app/build/outputs -maxdepth 5 -type f -print 2>/dev/null || true
-            exit 1
-          fi
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -o -name aapt2 | sort -V | tail -n 1)"
-          if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -n 5; fi
+          test -s "$APK"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify "$APK"; fi
+          "$APKSIGNER" verify "$APK"
           sha256sum "$APK"
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           echo "APK_SIZE=$(du -h "$APK" | cut -f1)" >> "$GITHUB_ENV"
           echo "APK verification: SUCCESS"
 
@@ -102,7 +93,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## ✅ APK BUILD SUCCESS"
+            echo "## APK BUILD SUCCESS"
             echo ""
             echo "- App: ALAWNI VOICE"
             echo "- Variant: Debug"
