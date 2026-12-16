@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: Build Debug & Release APKs
@@ -22,14 +25,28 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # The legacy "tools" SDK package was removed by Google.
+      # Install only valid SDK packages required by this project.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
 
       - name: Setup Gradle & Cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Verify Android build environment
+        run: |
+          java -version
+          sdkmanager --version
+          adb version
+          test -d "$ANDROID_HOME/platforms/android-36"
+
       - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+        run: chmod +x ./gradlew
 
       - name: Run Unit & Robolectric Tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
@@ -37,8 +54,15 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
-      - name: Build Release APK (unsigned or configured signing)
-        run: ./gradlew :app:assembleRelease --stacktrace || echo "Release signing requires keystore secrets; debug APK built."
+      - name: Build Release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verify APK outputs
+        run: |
+          set -e
+          find app/build/outputs/apk -type f -name '*.apk' -print
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk -o -s app/build/outputs/apk/release/app-release.apk
 
       - name: Collect Build Logs & APK Artifacts
         if: always()
@@ -46,7 +70,7 @@ jobs:
         with:
           name: alawni-voice-apks
           path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/**/*.apk
             app/build/reports/tests/testDebugUnitTest/**
+            **/build/outputs/logs/**
           if-no-files-found: warn
