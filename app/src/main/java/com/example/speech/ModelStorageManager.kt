@@ -515,7 +515,6 @@ class ModelStorageManager(private val context: Context) {
                 val textPrefix = String(header, 0, minOf(read, 12), Charsets.UTF_8).trimStart()
                 when {
                     expectedName.endsWith(".json") -> textPrefix.startsWith("{")
-                    }
                     else -> !(textPrefix.startsWith("<") || textPrefix.startsWith("{") || textPrefix.startsWith("PK"))
                 }
             }
