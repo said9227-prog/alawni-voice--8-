@@ -55,6 +55,8 @@ jobs:
           curl --fail --location --retry 3 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx.aar
           test -s app/libs/sherpa-onnx.aar
           unzip -t app/libs/sherpa-onnx.aar >/dev/null
+          echo "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  app/libs/sherpa-onnx.aar" | sha256sum --check --status
+          echo "Sherpa-ONNX v1.13.8 SHA-256 verified"
 
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -71,8 +73,7 @@ jobs:
           java -version
           ./gradlew --version
 
-      # Build the installable APK before optional unit tests. A failing test must not
-      # prevent delivery of a successfully compiled APK.
+      # Do not package the APK unless the full unit test suite passes.
       - name: Assert Moonshine is absent
         shell: bash
         run: |
