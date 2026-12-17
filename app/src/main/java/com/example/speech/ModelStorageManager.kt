@@ -462,24 +462,6 @@ class ModelStorageManager(private val context: Context) {
         return result
     }
 
-    fun readRequiredBytesFromMediaStore(): Triple<ByteArray, ByteArray, ByteArray>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        val uris = queryMediaStoreDownloadsForModelFiles(ModelVariant.PARAKEET)
-        if (!REQUIRED_MODEL_FILES.all { it in uris.keys }) return null
-        return try {
-            val enc = context.contentResolver.openInputStream(uris.getValue("encoder.int8.onnx"))?.use { it.readBytes() }
-                ?: return null
-            val dec = context.contentResolver.openInputStream(uris.getValue("decoder.int8.onnx"))?.use { it.readBytes() }
-                ?: return null
-            val tok = context.contentResolver.openInputStream(uris.getValue("tokens.txt"))?.use { it.readBytes() }
-                ?: return null
-            if (!hasOrtMagic(enc) || !hasOrtMagic(dec) || tok.size < 10_000) return null
-            Triple(enc, dec, tok)
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
     fun syncMediaStoreToInternalIfPossible(variant: ModelVariant): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val uris = queryMediaStoreDownloadsForModelFiles(variant)
@@ -533,12 +515,6 @@ class ModelStorageManager(private val context: Context) {
                 val textPrefix = String(header, 0, minOf(read, 12), Charsets.UTF_8).trimStart()
                 when {
                     expectedName.endsWith(".json") -> textPrefix.startsWith("{")
-                    expectedName.endsWith(".ort") -> {
-                        if (textPrefix.startsWith("<") || textPrefix.startsWith("{") || textPrefix.startsWith("PK")) {
-                            false
-                        } else {
-                            hasOrtMagic(header, read)
-                        }
                     }
                     else -> !(textPrefix.startsWith("<") || textPrefix.startsWith("{") || textPrefix.startsWith("PK"))
                 }
@@ -546,14 +522,6 @@ class ModelStorageManager(private val context: Context) {
         } catch (_: Throwable) {
             false
         }
-    }
-
-    private fun hasOrtMagic(bytes: ByteArray, length: Int = bytes.size): Boolean {
-        if (length < 8) return false
-        return bytes[4] == 'O'.code.toByte() &&
-            bytes[5] == 'R'.code.toByte() &&
-            bytes[6] == 'T'.code.toByte() &&
-            bytes[7] == 'M'.code.toByte()
     }
 
     private fun describeFileHeader(file: File): String {
@@ -566,7 +534,6 @@ class ModelStorageManager(private val context: Context) {
                 if (read < 8) return "TOO_SHORT($read)"
                 val textPrefix = String(header, 0, read, Charsets.UTF_8).trimStart()
                 when {
-                    hasOrtMagic(header, read) -> "ORTM"
                     textPrefix.startsWith("<") -> "HTML/XML"
                     textPrefix.startsWith("{") -> "JSON"
                     textPrefix.startsWith("PK") -> "ZIP"
