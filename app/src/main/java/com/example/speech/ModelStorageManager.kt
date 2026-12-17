@@ -60,6 +60,20 @@ class ModelStorageManager(private val context: Context) {
             "tokenizer.bin" to 10_000L,
             "streaming_config.json" to 50L
         )
+
+        // Exact sizes from Moonshine Voice v0.1.6's generated model catalog
+        // for tiny-streaming-en/quantized_26_11_02. Header-only ORTM checks
+        // are insufficient: a different ONNX model can also have an ORTM header.
+        private val STREAMING_EXPECTED_FILE_SIZES = mapOf(
+            "encoder.ort" to 7_675_392L,
+            "decoder_kv.ort" to 32_748_720L,
+            "cross_kv.ort" to 1_287_504L,
+            "frontend.model.ort" to 23_392L,
+            "frontend.weights.ort" to 2_093_416L,
+            "adapter.ort" to 1_319_616L,
+            "tokenizer.bin" to 249_974L,
+            "streaming_config.json" to 509L
+        )
     }
 
     private val json = Json {
@@ -378,6 +392,13 @@ class ModelStorageManager(private val context: Context) {
                 corrupt.add("$fileName (size $len bytes < minimum $minLen bytes)")
                 continue
             }
+            val expectedExactSize = if (variant == ModelVariant.TINY_STREAMING) {
+                STREAMING_EXPECTED_FILE_SIZES[fileName]
+            } else null
+            if (expectedExactSize != null && len != expectedExactSize) {
+                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Moonshine Tiny Streaming 26.11.02)")
+                continue
+            }
             if (!isValidModelFile(file, fileName)) {
                 val hint = if (fileName.endsWith(".ort")) {
                     "invalid ORT binary (${describeFileHeader(file)}); expected ORTM header"
@@ -570,6 +591,8 @@ class ModelStorageManager(private val context: Context) {
         if (!file.exists() || !file.isFile || !file.canRead()) return false
         val minLen = MIN_FILE_SIZES[expectedName] ?: 1L
         if (file.length() < minLen) return false
+        val expectedStreamingSize = STREAMING_EXPECTED_FILE_SIZES[expectedName]
+        if (expectedStreamingSize != null && file.length() != expectedStreamingSize) return false
         return try {
             FileInputStream(file).use { input ->
                 val header = ByteArray(16)
