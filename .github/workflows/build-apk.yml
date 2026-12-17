@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Validate and Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -44,24 +44,36 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          keytool -genkeypair -v             -keystore debug.keystore             -storepass android             -alias androiddebugkey             -keypass android             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
           test -s debug.keystore
 
-      - name: Download Sherpa-ONNX Android runtime
+      - name: Download and verify Sherpa-ONNX Android runtime
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p app/libs
-          curl --fail --location --retry 3 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx.aar
+          curl --fail --location --retry 3 --retry-all-errors \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar \
+            -o app/libs/sherpa-onnx.aar
           test -s app/libs/sherpa-onnx.aar
           unzip -t app/libs/sherpa-onnx.aar >/dev/null
-          echo "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  app/libs/sherpa-onnx.aar" | sha256sum --check --status
-          echo "Sherpa-ONNX v1.13.8 SHA-256 verified"
+          echo "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96  app/libs/sherpa-onnx.aar" | sha256sum --check
+          unzip -Z1 app/libs/sherpa-onnx.aar | grep -q '^classes.jar$'
+          unzip -Z1 app/libs/sherpa-onnx.aar | grep -q '^jni/arm64-v8a/'
+          echo "Sherpa-ONNX v1.13.8 runtime verified"
 
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify project and Gradle wrapper
+      - name: Verify source and Gradle wrapper
         shell: bash
         run: |
           set -euo pipefail
@@ -69,16 +81,21 @@ jobs:
           test -f app/build.gradle.kts
           test -f gradle/wrapper/gradle-wrapper.properties
           test -f gradle/wrapper/gradle-wrapper.jar
+          test -f app/src/main/java/com/example/speech/ParakeetEngine.kt
+          test -f app/src/main/java/com/example/speech/ModelDownloadManager.kt
+          test -f app/src/main/java/com/example/speech/ModelStorageManager.kt
           chmod +x ./gradlew
           java -version
           ./gradlew --version
-
-      # Do not package the APK unless the full unit test suite passes.
-      - name: Assert Moonshine is absent
-        shell: bash
-        run: |
-          set -euo pipefail
           ! grep -RniE 'ai\.moonshine|MoonshineEngine|moonshine-voice|download\.moonshine\.ai' app/src app/build.gradle.kts gradle/libs.versions.toml
+          grep -q 'OfflineRecognizer' app/src/main/java/com/example/speech/ParakeetEngine.kt
+          grep -q 'encoder.int8.onnx' app/src/main/java/com/example/speech/ParakeetEngine.kt
+          grep -q 'greedy_search' app/src/main/java/com/example/speech/ParakeetEngine.kt
+          echo "Parakeet-only source checks: PASS"
+
+      # Tests must pass before an APK is assembled or uploaded.
+      - name: Run unit tests
+        run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:testDebugUnitTest
 
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:assembleDebug
@@ -96,14 +113,10 @@ jobs:
           echo "APK_SIZE=$(du -h "$APK" | cut -f1)" >> "$GITHUB_ENV"
           echo "APK verification: SUCCESS"
 
-      - name: Run unit tests
-        id: unit_tests
-        run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:testDebugUnitTest
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ALAWNI-VOICE-APK
+          name: ALAWNI-VOICE-PARAKEET-EN-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -113,13 +126,14 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## APK BUILD SUCCESS"
+            echo "## PARakeet ENGLISH APK BUILD SUCCESS"
             echo ""
             echo "- App: ALAWNI VOICE"
-            echo "- Variant: Debug"
+            echo "- Recognition: Parakeet TDT-CTC 110M INT8 (English)"
+            echo "- Runtime: Sherpa-ONNX 1.13.8"
             echo "- APK: app-debug.apk"
             echo "- Size: $APK_SIZE"
-            echo "- Artifact: ALAWNI-VOICE-APK"
+            echo "- Artifact: ALAWNI-VOICE-PARAKEET-EN-APK"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload diagnostic logs
