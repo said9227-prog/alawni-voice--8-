@@ -17,7 +17,26 @@ class CommandParser(
         val normalized = TextNormalizer.normalize(rawText)
         if (normalized.isBlank()) return null
 
-        // 1. Exact alias match
+        // 1. Explicit short form requested for Camera. Keep this exact-only:
+        // two-letter aliases are never fuzzy-matched to avoid accidental launches.
+        if (normalized == "ca") {
+            val cameraAlias = aliases.firstOrNull {
+                it.actionType == ActionType.OPEN_APP.name &&
+                    it.actionTarget.equals("camera", ignoreCase = true)
+            }
+            if (cameraAlias != null) {
+                return buildValidatedCommand(
+                    action = ActionType.OPEN_APP,
+                    target = cameraAlias.actionTarget,
+                    rawText = rawText,
+                    normalizedText = normalized,
+                    confidence = asrConfidence,
+                    matchedAlias = "ca"
+                )
+            }
+        }
+
+        // 2. Exact alias match
         val exactAlias = aliases.firstOrNull { it.normalizedPhrase == normalized }
         if (exactAlias != null) {
             val action = ActionType.fromStringOrNull(exactAlias.actionType) ?: return null
@@ -31,7 +50,7 @@ class CommandParser(
             )
         }
 
-        // 2. Dynamic pattern matching for parameterized commands
+        // 3. Dynamic pattern matching for parameterized commands
         val openPrefixes = listOf("open ", "launch ", "start ", "show ")
         for (prefix in openPrefixes) {
             if (normalized.startsWith(prefix)) {
@@ -118,7 +137,7 @@ class CommandParser(
             }
         }
 
-        // 3. Conservative alias correction. Only compare against user-approved aliases;
+        // 4. Conservative alias correction. Only compare against user-approved aliases;
         // never fuzzy-match arbitrary app names or execute a command from a weak guess.
         var bestAlias: CommandAliasEntity? = null
         var bestScore = 0.0
