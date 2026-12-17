@@ -6,7 +6,6 @@ import androidx.core.content.ContextCompat
 import com.example.command.CommandEngine
 import com.example.command.CommandExecutionResult
 import com.example.command.ContextualTranscriptAccumulator
-import com.example.data.local.CommandAliasEntity
 import com.example.data.local.SettingsRepository
 import com.example.speech.AudioCaptureManager
 import com.example.speech.ModelInstallStatus
@@ -42,7 +41,6 @@ class VoiceSessionCoordinator(
  val amplitude:StateFlow<Float> = audioCaptureManager.amplitude
  private var resetJob:Job?=null
  private var contextExpiryJob:Job?=null
- private var cachedAliases:List<CommandAliasEntity> = emptyList()
 
  fun onVoiceTriggerTapped(){when(_uiSnapshot.value.state){
   VoiceAssistantState.IDLE,VoiceAssistantState.SUCCESS,VoiceAssistantState.ERROR->startListening()
@@ -58,7 +56,6 @@ class VoiceSessionCoordinator(
   _uiSnapshot.value=_uiSnapshot.value.copy(state=VoiceAssistantState.LISTENING,statusDetail=if(prefix.isBlank())"Recording English command. Parakeet transcribes after you stop." else "Listening after \"$prefix\"…",livePartialText=prefix,bufferedContextPrefix=prefix,isStreamingActive=false,isAwaitingNextWord=prefix.isNotBlank())
   scope.launch{
    val settings=settingsRepository.settingsFlow.first()
-   cachedAliases=commandEngine.getAllAliases()
    parakeetEngine.updateRuntimeConfig(settings.cpuThreads,settings.autoUnloadSeconds,settings.preferredModelVariant)
    audioCaptureManager.startCapture(scope=scope,silenceAutoStop=settings.silenceAutoStop,
     onAutoSilenceDetected={if(_uiSnapshot.value.state==VoiceAssistantState.LISTENING)stopAndProcess()},
@@ -79,7 +76,7 @@ class VoiceSessionCoordinator(
  fun clearPendingContext(){contextExpiryJob?.cancel();accumulator.clearPendingContext();_uiSnapshot.value=_uiSnapshot.value.copy(bufferedContextPrefix="",isAwaitingNextWord=false,statusDetail="Tap mic to speak an English command")}
  fun simulateTypedCommand(text:String){scope.launch{handleRecognizedTranscript(text,1f,1L)}}
  private suspend fun handleRecognizedTranscript(text:String,confidence:Float,timeMs:Long){
-  val aliases=commandEngine.getAllAliases();cachedAliases=aliases
+  val aliases=commandEngine.getAllAliases()
   val resolution=accumulator.resolve(text,aliases,commandEngine.getParser(),confidence)
   if(resolution.awaitingContinuation){val held=resolution.heldPrefix.orEmpty();_uiSnapshot.value=_uiSnapshot.value.copy(state=VoiceAssistantState.IDLE,statusDetail="Held \"$held\" — tap mic & say target word (e.g. Camera)",lastRecognizedText=held,livePartialText="",bufferedContextPrefix=held,isStreamingActive=false,isAwaitingNextWord=true);scheduleContextExpiration();return}
   contextExpiryJob?.cancel();val finalText=resolution.combinedText

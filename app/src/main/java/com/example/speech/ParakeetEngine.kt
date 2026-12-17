@@ -7,6 +7,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,6 +34,8 @@ class ParakeetEngine(
     private val performanceTracker: PerformanceTracker
 ) {
     companion object {
+        private const val PARSER_CONFIDENCE_HINT = 0.80f
+
         fun sanitizeKeyterms(terms: List<String>): List<String> {
             val seen = mutableSetOf<String>()
             return terms.map { it.replace(",", " ").replace(Regex("\\s+"), " ").trim() }
@@ -141,6 +144,11 @@ class ParakeetEngine(
                 _modelStatus.value = ModelInstallStatus.READY_LOADED
                 scheduleAutoUnload()
                 Result.success(Unit)
+            } catch (cancel: CancellationException) {
+                runCatching { recognizer?.release() }
+                recognizer = null
+                _modelStatus.value = ModelInstallStatus.READY_UNLOADED
+                throw cancel
             } catch (t: Throwable) {
                 runCatching { recognizer?.release() }
                 recognizer = null
@@ -173,12 +181,15 @@ class ParakeetEngine(
                         val text = active.getResult(stream).text.trim()
                         val elapsed = (SystemClock.elapsedRealtime() - started).coerceAtLeast(1L)
                         scheduleAutoUnload()
-                        Result.success(TranscriptionResult(text, 0.92f, elapsed, elapsed))
+                        // Sherpa's offline result does not expose a calibrated confidence score.
+                        Result.success(TranscriptionResult(text, PARSER_CONFIDENCE_HINT, elapsed, elapsed))
                     } finally {
                         stream.release()
                     }
                 }
             }
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (t: Throwable) {
             _lastError.value = t.message
             Result.failure(t)
