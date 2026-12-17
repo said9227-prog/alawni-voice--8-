@@ -2,7 +2,7 @@ name: Build ALAWNI VOICE APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'feat/parakeet-tdt-ctc-110m']
   workflow_dispatch:
 
 permissions:
