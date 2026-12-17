@@ -1,4 +1,5 @@
 name: Build ALAWNI VOICE APK
+# Robolectric tests use stable API 35 while the app compiles against API 36.1.
 
 on:
   push:
