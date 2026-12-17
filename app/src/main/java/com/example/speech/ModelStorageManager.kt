@@ -342,13 +342,6 @@ class ModelStorageManager(private val context: Context) {
                 corrupt.add("$fileName (size $len bytes < minimum $minLen bytes)")
                 continue
             }
-            val expectedExactSize = if (variant == ModelVariant.PARAKEET) {
-                STREAMING_EXPECTED_FILE_SIZES[fileName]
-            } else null
-            if (expectedExactSize != null && len != expectedExactSize) {
-                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Parakeet TDT-CTC 110M INT8)")
-                continue
-            }
             if (!isValidModelFile(file, fileName)) {
                 val hint = if (fileName.endsWith(".ort")) {
                     "invalid ORT binary (${describeFileHeader(file)}); expected ORTM header"
