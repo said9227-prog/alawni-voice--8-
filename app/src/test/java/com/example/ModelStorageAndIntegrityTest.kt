@@ -44,6 +44,6 @@ class ModelStorageAndIntegrityTest {
         assertEquals(listOf(131_113_202L, 3_955_863L, 1_411_403L, 9_953L), files.map { it.expectedSizeBytes })
         assertTrue(files.all { it.urls.single().startsWith("https://huggingface.co/krut42/") })
         assertTrue(files.all { it.knownSha256?.length == 64 })
-        assertEquals(136_510_421L, files.sumOf { it.expectedSizeBytes })
+        assertEquals(136_490_421L, files.sumOf { it.expectedSizeBytes })
     }
 }
