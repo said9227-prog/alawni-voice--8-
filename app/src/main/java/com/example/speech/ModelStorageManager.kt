@@ -505,10 +505,25 @@ class ModelStorageManager(private val context: Context) {
         if (file.length() < minLen) return false
         return try {
             FileInputStream(file).use { input ->
-                val header = ByteArray(16)
+                val header = ByteArray(512)
                 val read = input.read(header)
                 if (read < 8) return false
-                val textPrefix = String(header, 0, minOf(read, 12), Charsets.UTF_8).trimStart()
+                val textPrefix = String(header, 0, read, Charsets.UTF_8)
+                    .removePrefix("\uFEFF")
+                    .trimStart()
+                val lowerPrefix = textPrefix.lowercase()
+                // Vocabulary entries such as <blk> are valid tokens.txt content.
+                // Reject HTML/XML error documents rather than all angle-bracket tokens.
+                if (expectedName == "tokens.txt") {
+                    val looksLikeErrorDocument = lowerPrefix.startsWith("<!doctype html") ||
+                        lowerPrefix.startsWith("<html") ||
+                        lowerPrefix.startsWith("<?xml") ||
+                        lowerPrefix.startsWith("<error") ||
+                        lowerPrefix.startsWith("<head") ||
+                        lowerPrefix.startsWith("<body")
+                    return !looksLikeErrorDocument && !textPrefix.contains('\u0000') &&
+                        textPrefix.any { it == '\n' || it == '\r' }
+                }
                 when {
                     expectedName.endsWith(".json") -> textPrefix.startsWith("{")
                     else -> !(textPrefix.startsWith("<") || textPrefix.startsWith("{") || textPrefix.startsWith("PK"))
