@@ -144,7 +144,7 @@ fun CommandManagerScreen(
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
             SectionTitle(
                 title = "Command Manager",
-                subtitle = "Aliases, Installed App Open/Close Bindings & Moonshine Keyterms"
+                subtitle = "Aliases, Installed App Open/Close Bindings & Parakeet Hotwords"
             )
         }
 

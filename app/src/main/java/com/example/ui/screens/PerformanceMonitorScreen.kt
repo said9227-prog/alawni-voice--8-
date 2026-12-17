@@ -54,7 +54,7 @@ fun PerformanceMonitorScreen(
         item {
             SectionTitle(
                 title = "Performance Monitor",
-                subtitle = "Live Android MemoryInfo, Process CPU, and Moonshine Tiny inference timings"
+                subtitle = "Live Android MemoryInfo, Process CPU, and Parakeet inference timings"
             )
         }
 
@@ -96,7 +96,7 @@ fun PerformanceMonitorScreen(
 
         item {
             AlawniCard {
-                Text("Moonshine Tiny Latency", style = MaterialTheme.typography.titleLarge)
+                Text("Parakeet Latency", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     MetricCell(

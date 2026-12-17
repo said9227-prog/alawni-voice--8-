@@ -54,7 +54,7 @@ fun AboutScreen() {
                     Column {
                         Text("ALAWNI VOICE v1.0", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "Kotlin • Jetpack Compose • Moonshine Tiny",
+                            "Kotlin • Jetpack Compose • Parakeet TDT-CTC 110M",
                             style = MaterialTheme.typography.bodyMedium,
                             color = SkyBlueAccent
                         )
@@ -68,9 +68,9 @@ fun AboutScreen() {
                 Text("AI Engine & Licensing", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "• Speech Engine: Moonshine Voice (ai.moonshine:moonshine-voice:0.1.6)\n" +
-                        "• Model: Moonshine Tiny English (27M params, quantized ORT)\n" +
-                        "• License: Moonshine AI (MIT License)\n" +
+                    text = "• Speech Engine: Sherpa-ONNX 1.13.8 (offline CPU runtime)\n" +
+                        "• Model: NVIDIA Parakeet TDT-CTC 110M English INT8 (ONNX transducer)\n" +
+                        "• Model License: CC BY 4.0\n" +
                         "• Execution: CPU-first ONNX Runtime (no cloud ASR, no API keys)",
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -94,11 +94,11 @@ fun AboutScreen() {
 
         item {
             AlawniCard {
-                Text("How to Install Moonshine Tiny", style = MaterialTheme.typography.titleLarge)
+                Text("How to Install Parakeet English", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "1. Open AI MODEL MANAGER.\n" +
-                        "2. Tap 'Download Moonshine Tiny' (~27.5 MB) or import encoder_model.ort, decoder_model_merged.ort, and tokenizer.bin from Internal Storage/Download/ALAWNI VOICE/Models/moonshine-tiny.\n" +
+                        "2. Download the Parakeet English package (~136.5 MB). It contains encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt.\n" +
                         "3. Wait for SHA-256 & binary verification to pass.\n" +
                         "4. Enable Microphone & Overlay permissions, then toggle Floating Voice Button.",
                     style = MaterialTheme.typography.bodyMedium,

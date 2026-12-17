@@ -82,7 +82,7 @@ fun VoiceAssistantScreen(
         item {
             SectionTitle(
                 title = "Voice Assistant",
-                subtitle = "Offline Streaming + Contextual Recognition via Moonshine"
+                subtitle = "Offline English recognition via Parakeet TDT-CTC 110M"
             )
         }
 
