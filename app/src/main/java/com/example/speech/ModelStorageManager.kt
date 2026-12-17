@@ -532,8 +532,6 @@ class ModelStorageManager(private val context: Context) {
         if (!file.exists() || !file.isFile || !file.canRead()) return false
         val minLen = MIN_FILE_SIZES[expectedName] ?: 1L
         if (file.length() < minLen) return false
-        val expectedStreamingSize = STREAMING_EXPECTED_FILE_SIZES[expectedName]
-        if (expectedStreamingSize != null && file.length() != expectedStreamingSize) return false
         return try {
             FileInputStream(file).use { input ->
                 val header = ByteArray(16)
