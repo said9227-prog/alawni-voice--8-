@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AutomaticGainControl
+import android.media.audiofx.NoiseSuppressor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +38,9 @@ class AudioCaptureManager {
     private val capturedSamples = ArrayList<Float>(SAMPLE_RATE * 4)
     private var audioRecord: AudioRecord? = null
     private var captureJob: Job? = null
+    private var noiseSuppressor: NoiseSuppressor? = null
+    private var automaticGainControl: AutomaticGainControl? = null
+    private var acousticEchoCanceler: AcousticEchoCanceler? = null
 
     @SuppressLint("MissingPermission")
     fun startCapture(
@@ -76,6 +82,7 @@ class AudioCaptureManager {
         }
 
         audioRecord = record
+        attachAudioEffects(record)
         _isRecording.value = true
 
         captureJob = scope.launch(Dispatchers.IO) {
@@ -168,7 +175,36 @@ class AudioCaptureManager {
         }
     }
 
+    private fun attachAudioEffects(record: AudioRecord) {
+        // Use Android's built-in capture effects when the device exposes them.
+        // They are attached to this AudioRecord session and add no model/RAM cost.
+        releaseAudioEffects()
+        val sessionId = record.audioSessionId
+        if (NoiseSuppressor.isAvailable()) {
+            noiseSuppressor = runCatching { NoiseSuppressor.create(sessionId) }.getOrNull()
+            runCatching { noiseSuppressor?.enabled = true }
+        }
+        if (AutomaticGainControl.isAvailable()) {
+            automaticGainControl = runCatching { AutomaticGainControl.create(sessionId) }.getOrNull()
+            runCatching { automaticGainControl?.enabled = true }
+        }
+        if (AcousticEchoCanceler.isAvailable()) {
+            acousticEchoCanceler = runCatching { AcousticEchoCanceler.create(sessionId) }.getOrNull()
+            runCatching { acousticEchoCanceler?.enabled = true }
+        }
+    }
+
+    private fun releaseAudioEffects() {
+        runCatching { noiseSuppressor?.release() }
+        runCatching { automaticGainControl?.release() }
+        runCatching { acousticEchoCanceler?.release() }
+        noiseSuppressor = null
+        automaticGainControl = null
+        acousticEchoCanceler = null
+    }
+
     private fun releaseHardwareQuietly() {
+        releaseAudioEffects()
         val rec = audioRecord ?: return
         audioRecord = null
         try {
