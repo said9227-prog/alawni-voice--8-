@@ -118,25 +118,44 @@ class CommandParser(
             }
         }
 
-        // 3. Conservative token similarity match against known aliases (minimum 0.80 score)
+        // 3. Conservative alias correction. Only compare against user-approved aliases;
+        // never fuzzy-match arbitrary app names or execute a command from a weak guess.
         var bestAlias: CommandAliasEntity? = null
         var bestScore = 0.0
-        val inputTokens = normalized.split(" ").filter { it.isNotBlank() }.toSet()
+        val inputTokens = normalized.split(" ").filter { it.isNotBlank() }
         if (inputTokens.isNotEmpty()) {
             for (alias in aliases) {
-                val aliasTokens = alias.normalizedPhrase.split(" ").filter { it.isNotBlank() }.toSet()
-                if (aliasTokens.isEmpty()) continue
-                val intersection = inputTokens.intersect(aliasTokens).size.toDouble()
-                val union = inputTokens.union(aliasTokens).size.toDouble()
-                val jaccard = intersection / union
-                if (jaccard > bestScore) {
-                    bestScore = jaccard
+                val candidate = alias.normalizedPhrase
+                if (candidate.isBlank()) continue
+                val candidateTokens = candidate.split(" ").filter { it.isNotBlank() }
+
+                // Token overlap handles harmless word-order / filler variation.
+                val inputSet = inputTokens.toSet()
+                val candidateSet = candidateTokens.toSet()
+                val unionSize = inputSet.union(candidateSet).size
+                val tokenScore = if (unionSize == 0) 0.0 else {
+                    inputSet.intersect(candidateSet).size.toDouble() / unionSize
+                }
+
+                // Character edit distance catches ASR spelling errors such as
+                // "khamera" -> "camera", while refusing very short fuzzy guesses.
+                val editScore = if (normalized.length >= 5 && candidate.length >= 5 &&
+                    inputTokens.size == candidateTokens.size
+                ) {
+                    1.0 - levenshteinDistance(normalized, candidate).toDouble() /
+                        maxOf(normalized.length, candidate.length).toDouble()
+                } else 0.0
+
+                val score = maxOf(tokenScore, editScore)
+                if (score > bestScore) {
+                    bestScore = score
                     bestAlias = alias
                 }
             }
         }
 
-        if (bestAlias != null && bestScore >= 0.80) {
+        // A high ASR confidence cannot compensate for a poor alias match.
+        if (bestAlias != null && bestScore >= 0.86 && asrConfidence >= 0.65f) {
             val action = ActionType.fromStringOrNull(bestAlias.actionType) ?: return null
             return buildValidatedCommand(
                 action = action,
@@ -149,6 +168,28 @@ class CommandParser(
         }
 
         return null
+    }
+
+    private fun levenshteinDistance(left: String, right: String): Int {
+        if (left == right) return 0
+        if (left.isEmpty()) return right.length
+        if (right.isEmpty()) return left.length
+
+        var previous = IntArray(right.length + 1) { it }
+        var current = IntArray(right.length + 1)
+        for (i in left.indices) {
+            current[0] = i + 1
+            for (j in right.indices) {
+                val substitution = previous[j] + if (left[i] == right[j]) 0 else 1
+                val insertion = current[j] + 1
+                val deletion = previous[j + 1] + 1
+                current[j + 1] = minOf(substitution, insertion, deletion)
+            }
+            val swap = previous
+            previous = current
+            current = swap
+        }
+        return previous[right.length]
     }
 
     private fun buildValidatedCommand(
