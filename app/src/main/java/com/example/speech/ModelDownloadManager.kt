@@ -39,6 +39,7 @@ class ModelDownloadManager(private val storageManager:ModelStorageManager,privat
   finally{activeJob=null}
  }
  private suspend fun downloadOne(f:ResolvedRemoteFile,part:File,dst:File,index:Int,count:Int,base:Long,total:Long){
+  val job = currentCoroutineContext()[Job] ?: error("Download coroutine job missing")
   var last:Throwable?=null
   repeat(3){attempt->try{
    val offset=if(part.exists())part.length() else 0L;val b=Request.Builder().url(f.urls.first());if(offset>0)b.header("Range","bytes=$offset-")
@@ -46,7 +47,7 @@ class ModelDownloadManager(private val storageManager:ModelStorageManager,privat
     if(r.code==416){part.delete();throw IOException("Range reset for ${f.name}")};if(!r.isSuccessful&&r.code!=206)throw IOException("HTTP ${r.code}")
     val append=r.code==206&&offset>0;if(!append&&offset>0)part.delete();val body=r.body?:throw IOException("Empty response")
     body.byteStream().use{input->FileOutputStream(part,append).use{out->val buf=ByteArray(65536);var countBytes=if(append)offset else 0L
-     while(isActive){val n=input.read(buf);if(n<0)break;out.write(buf,0,n);countBytes+=n;val done=base+countBytes;_downloadState.value=ModelDownloadState(isDownloading=true,currentFile=f.name,completedFiles=index,totalFiles=count,bytesDownloaded=done,totalBytes=total,progressFraction=(done.toFloat()/total).coerceIn(0f,1f),statusText="Downloading ${f.name}")}
+     while(job.isActive){val n=input.read(buf);if(n<0)break;out.write(buf,0,n);countBytes+=n;val done=base+countBytes;_downloadState.value=ModelDownloadState(isDownloading=true,currentFile=f.name,completedFiles=index,totalFiles=count,bytesDownloaded=done,totalBytes=total,progressFraction=(done.toFloat()/total).coerceIn(0f,1f),statusText="Downloading ${f.name}")}
      out.fd.sync()
     }}
    }
