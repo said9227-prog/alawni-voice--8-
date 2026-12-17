@@ -19,90 +19,46 @@ import java.security.MessageDigest
 class ModelStorageManager(private val context: Context) {
 
     companion object {
-        const val PUBLIC_RELATIVE_BASE = "Download/ALAWNI VOICE/Models"
-        const val PUBLIC_RELATIVE_PATH = "$PUBLIC_RELATIVE_BASE/moonshine-tiny"
-        const val MODEL_FOLDER_NAME = "moonshine-tiny"
-        const val ESTIMATED_MODEL_SIZE_BYTES = 43_943_830L
-
-        val REQUIRED_MODEL_FILES = listOf(
-            "encoder_model.ort",
-            "decoder_model_merged.ort",
-            "tokenizer.bin"
-        )
-
-        val STREAMING_REQUIRED_FILES = listOf(
-            "encoder.ort",
-            "decoder_kv.ort",
-            "cross_kv.ort",
-            "frontend.model.ort",
-            "frontend.weights.ort",
-            "adapter.ort",
-            "tokenizer.bin",
-            "streaming_config.json"
-        )
-
-        val OPTIONAL_MODEL_FILES = listOf(
-            "decoder_with_attention.ort",
-            "decoder_kv_with_attention.ort",
-            "config.json",
-            "manifest.json"
-        )
-
-        private val MIN_FILE_SIZES = mapOf(
-            "encoder_model.ort" to 500_000L,
-            "decoder_model_merged.ort" to 500_000L,
-            "encoder.ort" to 500_000L,
-            "decoder_kv.ort" to 500_000L,
-            "cross_kv.ort" to 100_000L,
-            "frontend.model.ort" to 4_000L,
-            "frontend.weights.ort" to 100_000L,
-            "adapter.ort" to 100_000L,
-            "tokenizer.bin" to 10_000L,
-            "streaming_config.json" to 50L
-        )
-
-        // Exact sizes from Moonshine Voice v0.1.6's generated model catalog
-        // for tiny-streaming-en/quantized_26_11_02. Header-only ORTM checks
-        // are insufficient: a different ONNX model can also have an ORTM header.
-        private val STREAMING_EXPECTED_FILE_SIZES = mapOf(
-            "encoder.ort" to 7_675_392L,
-            "decoder_kv.ort" to 32_748_720L,
-            "cross_kv.ort" to 1_287_504L,
-            "frontend.model.ort" to 23_392L,
-            "frontend.weights.ort" to 2_093_416L,
-            "adapter.ort" to 1_319_616L,
-            "tokenizer.bin" to 249_974L,
-            "streaming_config.json" to 509L
-        )
-    }
+ const val PUBLIC_RELATIVE_BASE="Download/ALAWNI VOICE/Models"
+ const val PUBLIC_RELATIVE_PATH="$PUBLIC_RELATIVE_BASE/parakeet-tdt-ctc-110m-en-int8"
+ const val MODEL_FOLDER_NAME="parakeet-tdt-ctc-110m-en-int8"
+ const val ESTIMATED_MODEL_SIZE_BYTES=136_510_421L
+ val REQUIRED_MODEL_FILES=listOf("encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt")
+ val STREAMING_REQUIRED_FILES=REQUIRED_MODEL_FILES
+ val OPTIONAL_MODEL_FILES=listOf("config.json","manifest.json")
+ private val MIN_FILE_SIZES=mapOf("encoder.int8.onnx" to 120_000_000L,"decoder.int8.onnx" to 3_000_000L,"joiner.int8.onnx" to 1_000_000L,"tokens.txt" to 9_000L)
+ private val STREAMING_EXPECTED_FILE_SIZES=emptyMap<String,Long>()
+ private val EXPECTED_SHA256=mapOf(
+ "encoder.int8.onnx" to "0f35509ddeb9b39002fb077d979a9fe74f06eb0bc4dd5c34f512f82e5111d657",
+ "decoder.int8.onnx" to "f7c331c5504c2e593c76ed22b728e3f554af6c4a383dde862e719ced08b1da19",
+ "joiner.int8.onnx" to "bf7dff69e9f2cdbe9943d70da358f38b361c115ba0105bae7e908e0d6ec782f6",
+ "tokens.txt" to "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10")
+}
 
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
     }
 
-    fun requiredFilesFor(variant: ModelVariant): List<String> = when (variant) {
-        ModelVariant.TINY_STREAMING -> STREAMING_REQUIRED_FILES
-        ModelVariant.TINY_STANDARD -> REQUIRED_MODEL_FILES
-    }
+    fun requiredFilesFor(variant: ModelVariant): List<String> = REQUIRED_MODEL_FILES
 
     fun allAllowedFilenames(): Set<String> =
         (REQUIRED_MODEL_FILES + STREAMING_REQUIRED_FILES + OPTIONAL_MODEL_FILES).toSet()
 
-    fun getInternalModelDir(variant: ModelVariant = ModelVariant.TINY_STANDARD): File =
+    fun getInternalModelDir(variant: ModelVariant = ModelVariant.PARAKEET): File =
         File(context.filesDir, "models/${variant.folderName}").apply { mkdirs() }
 
-    fun getPublicDownloadsModelDir(variant: ModelVariant = ModelVariant.TINY_STANDARD): File {
+    fun getPublicDownloadsModelDir(variant: ModelVariant = ModelVariant.PARAKEET): File {
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         return File(downloads, "ALAWNI VOICE/Models/${variant.folderName}")
     }
 
-    fun getStagingDir(variant: ModelVariant = ModelVariant.TINY_STANDARD): File =
+    fun getStagingDir(variant: ModelVariant = ModelVariant.PARAKEET): File =
         File(context.cacheDir, "model_staging/${variant.folderName}").apply { mkdirs() }
 
     fun getDisplayStorageLocation(
         customTreeUri: String?,
-        variant: ModelVariant = ModelVariant.TINY_STANDARD
+        variant: ModelVariant = ModelVariant.PARAKEET
     ): String {
         val publicDir = getPublicDownloadsModelDir(variant)
         return when {
@@ -124,7 +80,7 @@ class ModelStorageManager(private val context: Context) {
         return ModelVariant.entries.firstOrNull { hasAllRequiredFiles(it) }
     }
 
-    fun resolveActiveModelDirectory(variant: ModelVariant = ModelVariant.TINY_STANDARD): File {
+    fun resolveActiveModelDirectory(variant: ModelVariant = ModelVariant.PARAKEET): File {
         val publicDir = getPublicDownloadsModelDir(variant)
         if (areAllRequiredReadableIn(publicDir, variant)) {
             return publicDir
@@ -161,7 +117,7 @@ class ModelStorageManager(private val context: Context) {
         return false
     }
 
-    fun readManifest(variant: ModelVariant = ModelVariant.TINY_STANDARD): ModelManifest? {
+    fun readManifest(variant: ModelVariant = ModelVariant.PARAKEET): ModelManifest? {
         val publicManifest = File(getPublicDownloadsModelDir(variant), "manifest.json")
         val internalManifest = File(getInternalModelDir(variant), "manifest.json")
         val manifestFile = when {
@@ -174,7 +130,7 @@ class ModelStorageManager(private val context: Context) {
 
     suspend fun scanAndImportFromDownloads(
         customTreeUri: String?,
-        preferredVariant: ModelVariant = ModelVariant.TINY_STREAMING
+        preferredVariant: ModelVariant = ModelVariant.PARAKEET
     ): Result<ModelIntegrityReport> = withContext(Dispatchers.IO) {
         try {
             val variantsToCheck = listOf(preferredVariant) +
@@ -208,7 +164,7 @@ class ModelStorageManager(private val context: Context) {
 
             Result.failure(
                 IllegalStateException(
-                    "No readable Moonshine model files found directly in Download. " +
+                    "No readable Parakeet model files found directly in Download. " +
                         "On Android 11+, browser-downloaded files require tapping 'From Folder' or 'Import Files' to grant access."
                 )
             )
@@ -221,7 +177,7 @@ class ModelStorageManager(private val context: Context) {
         stagingDir: File,
         customTreeUri: String?,
         knownChecksums: Map<String, String> = emptyMap(),
-        variant: ModelVariant = detectVariantInDir(stagingDir) ?: ModelVariant.TINY_STANDARD
+        variant: ModelVariant = detectVariantInDir(stagingDir) ?: ModelVariant.PARAKEET
     ): Result<ModelIntegrityReport> = withContext(Dispatchers.IO) {
         val internalDir = getInternalModelDir(variant)
         val required = requiredFilesFor(variant)
@@ -262,14 +218,10 @@ class ModelStorageManager(private val context: Context) {
             val manifest = ModelManifest(
                 modelName = variant.displayName,
                 modelId = variant.modelId,
-                version = if (variant == ModelVariant.TINY_STREAMING) "26.11.02-streaming-ort" else "1.0.0-ort",
-                architecture = if (variant == ModelVariant.TINY_STREAMING) {
-                    "MOONSHINE_MODEL_ARCH_TINY_STREAMING"
-                } else {
-                    "MOONSHINE_MODEL_ARCH_TINY"
-                },
-                archCode = variant.archCode,
-                supportsKeyterms = variant.supportsKeyterms,
+                version = "sherpa-onnx-1.13.8-int8",
+                architecture = "nemo_transducer",
+                archCode = 0,
+                supportsKeyterms = true,
                 files = entries,
                 installedAtEpochMs = System.currentTimeMillis()
             )
@@ -305,7 +257,7 @@ class ModelStorageManager(private val context: Context) {
                     } ?: return@withContext Result.failure(IllegalStateException("Cannot open $safeName"))
                 }
             }
-            val detected = detectVariantInDir(staging) ?: ModelVariant.TINY_STANDARD
+            val detected = detectVariantInDir(staging) ?: ModelVariant.PARAKEET
             finalizeFromStaging(staging, customTreeUri, variant = detected)
         } catch (t: Throwable) {
             staging.deleteRecursively()
@@ -344,7 +296,7 @@ class ModelStorageManager(private val context: Context) {
                     }
                 }
             }
-            val detected = detectVariantInDir(staging) ?: ModelVariant.TINY_STANDARD
+            val detected = detectVariantInDir(staging) ?: ModelVariant.PARAKEET
             finalizeFromStaging(staging, customTreeUri, variant = detected)
         } catch (t: Throwable) {
             staging.deleteRecursively()
@@ -352,7 +304,7 @@ class ModelStorageManager(private val context: Context) {
         }
     }
 
-    suspend fun verifyInternalModel(variant: ModelVariant = ModelVariant.TINY_STANDARD): ModelIntegrityReport =
+    suspend fun verifyInternalModel(variant: ModelVariant = ModelVariant.PARAKEET): ModelIntegrityReport =
         withContext(Dispatchers.IO) {
             var dir = resolveActiveModelDirectory(variant)
             val internalDir = getInternalModelDir(variant)
@@ -371,7 +323,7 @@ class ModelStorageManager(private val context: Context) {
     fun verifyDirectory(
         dir: File,
         expectedChecksums: Map<String, String> = emptyMap(),
-        variant: ModelVariant = ModelVariant.TINY_STANDARD
+        variant: ModelVariant = ModelVariant.PARAKEET
     ): ModelIntegrityReport {
         val checked = mutableListOf<String>()
         val missing = mutableListOf<String>()
@@ -392,11 +344,11 @@ class ModelStorageManager(private val context: Context) {
                 corrupt.add("$fileName (size $len bytes < minimum $minLen bytes)")
                 continue
             }
-            val expectedExactSize = if (variant == ModelVariant.TINY_STREAMING) {
+            val expectedExactSize = if (variant == ModelVariant.PARAKEET) {
                 STREAMING_EXPECTED_FILE_SIZES[fileName]
             } else null
             if (expectedExactSize != null && len != expectedExactSize) {
-                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Moonshine Tiny Streaming 26.11.02)")
+                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Parakeet Tiny Streaming 26.11.02)")
                 continue
             }
             if (!isValidModelFile(file, fileName)) {
@@ -408,7 +360,7 @@ class ModelStorageManager(private val context: Context) {
                 corrupt.add("$fileName ($hint)")
                 continue
             }
-            val expectedHash = expectedChecksums[fileName]
+            val expectedHash = expectedChecksums[fileName] ?: EXPECTED_SHA256[fileName]
             if (!expectedHash.isNullOrBlank()) {
                 val actualHash = sha256OfFile(file)
                 if (!actualHash.equals(expectedHash, ignoreCase = true)) {
@@ -466,16 +418,7 @@ class ModelStorageManager(private val context: Context) {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun detectVariantInDir(dir: File): ModelVariant? {
-        val hasStreaming = STREAMING_REQUIRED_FILES.count { File(dir, it).exists() }
-        val hasStandard = REQUIRED_MODEL_FILES.count { File(dir, it).exists() }
-        return when {
-            hasStreaming >= 6 || File(dir, "streaming_config.json").exists() || File(dir, "encoder.ort").exists() ->
-                ModelVariant.TINY_STREAMING
-            hasStandard > 0 -> ModelVariant.TINY_STANDARD
-            else -> null
-        }
-    }
+    private fun detectVariantInDir(dir: File): ModelVariant? = if (REQUIRED_MODEL_FILES.all { File(dir,it).exists() }) ModelVariant.PARAKEET else null
 
     private fun areAllRequiredReadableIn(dir: File, variant: ModelVariant): Boolean {
         if (!dir.exists() || !dir.isDirectory) return false
@@ -496,7 +439,7 @@ class ModelStorageManager(private val context: Context) {
     }
 
     fun queryMediaStoreDownloadsForModelFiles(
-        variant: ModelVariant = ModelVariant.TINY_STANDARD
+        variant: ModelVariant = ModelVariant.PARAKEET
     ): Map<String, Uri> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyMap()
         val result = mutableMapOf<String, Uri>()
@@ -530,14 +473,14 @@ class ModelStorageManager(private val context: Context) {
 
     fun readRequiredBytesFromMediaStore(): Triple<ByteArray, ByteArray, ByteArray>? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        val uris = queryMediaStoreDownloadsForModelFiles(ModelVariant.TINY_STANDARD)
+        val uris = queryMediaStoreDownloadsForModelFiles(ModelVariant.PARAKEET)
         if (!REQUIRED_MODEL_FILES.all { it in uris.keys }) return null
         return try {
-            val enc = context.contentResolver.openInputStream(uris.getValue("encoder_model.ort"))?.use { it.readBytes() }
+            val enc = context.contentResolver.openInputStream(uris.getValue("encoder.int8.onnx"))?.use { it.readBytes() }
                 ?: return null
-            val dec = context.contentResolver.openInputStream(uris.getValue("decoder_model_merged.ort"))?.use { it.readBytes() }
+            val dec = context.contentResolver.openInputStream(uris.getValue("decoder.int8.onnx"))?.use { it.readBytes() }
                 ?: return null
-            val tok = context.contentResolver.openInputStream(uris.getValue("tokenizer.bin"))?.use { it.readBytes() }
+            val tok = context.contentResolver.openInputStream(uris.getValue("tokens.txt"))?.use { it.readBytes() }
                 ?: return null
             if (!hasOrtMagic(enc) || !hasOrtMagic(dec) || tok.size < 10_000) return null
             Triple(enc, dec, tok)
@@ -564,7 +507,7 @@ class ModelStorageManager(private val context: Context) {
         }
     }
 
-    fun inspectDirectoryDiagnostics(dir: File, variant: ModelVariant = ModelVariant.TINY_STANDARD): String {
+    fun inspectDirectoryDiagnostics(dir: File, variant: ModelVariant = ModelVariant.PARAKEET): String {
         if (!dir.exists()) return "${dir.absolutePath}: [directory does not exist]"
         val details = requiredFilesFor(variant).map { name ->
             val f = File(dir, name)
@@ -652,7 +595,7 @@ class ModelStorageManager(private val context: Context) {
             cfg.writeText(
                 """
                 {
-                  "model_type": "moonshine",
+                  "model_type": "parakeet",
                   "variant": "${variant.modelId}",
                   "sample_rate": 16000,
                   "quantized": true,

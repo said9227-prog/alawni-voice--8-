@@ -47,6 +47,15 @@ jobs:
           keytool -genkeypair -v             -keystore debug.keystore             -storepass android             -alias androiddebugkey             -keypass android             -keyalg RSA             -keysize 2048             -validity 10000             -dname "CN=Android Debug,O=Android,C=US"
           test -s debug.keystore
 
+      - name: Download Sherpa-ONNX Android runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/libs
+          curl --fail --location --retry 3 --retry-all-errors https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar -o app/libs/sherpa-onnx.aar
+          test -s app/libs/sherpa-onnx.aar
+          unzip -t app/libs/sherpa-onnx.aar >/dev/null
+
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -64,6 +73,12 @@ jobs:
 
       # Build the installable APK before optional unit tests. A failing test must not
       # prevent delivery of a successfully compiled APK.
+      - name: Assert Moonshine is absent
+        shell: bash
+        run: |
+          set -euo pipefail
+          ! grep -RniE 'ai\\.moonshine|MoonshineEngine|moonshine-voice|download\\.moonshine\\.ai' app/src app/build.gradle.kts gradle/libs.versions.toml
+
       - name: Build debug APK
         run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:assembleDebug
 
