@@ -47,7 +47,7 @@ class SettingsRepository(private val context: Context) {
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
         AppSettings(
-            cpuThreads = (prefs[Keys.CPU_THREADS] ?: 2).coerceIn(1, 4),
+            cpuThreads = (prefs[Keys.CPU_THREADS] ?: 2).coerceIn(1, 2),
             autoUnloadSeconds = (prefs[Keys.AUTO_UNLOAD_SECONDS] ?: 90).coerceIn(30, 600),
             silenceAutoStop = prefs[Keys.SILENCE_AUTO_STOP] ?: true,
             saveHistoryEnabled = prefs[Keys.SAVE_HISTORY_ENABLED] ?: true,

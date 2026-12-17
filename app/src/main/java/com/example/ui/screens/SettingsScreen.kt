@@ -52,13 +52,13 @@ fun SettingsScreen(
                 Text("CPU Thread Limit (Parakeet)", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Recommended: 2 threads to balance speed and heat on MT6765. Never assumes GPU acceleration.",
+                    text = "Use 1–2 CPU threads to balance recognition speed, memory, and heat on MT6765. GPU acceleration is not required.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(1, 2, 3, 4).forEach { count ->
+                    listOf(1, 2).forEach { count ->
                         FilterChip(
                             selected = settings.cpuThreads == count,
                             onClick = { onCpuThreadsChange(count) },
