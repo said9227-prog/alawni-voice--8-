@@ -343,11 +343,7 @@ class ModelStorageManager(private val context: Context) {
                 continue
             }
             if (!isValidModelFile(file, fileName)) {
-                val hint = if (fileName.endsWith(".ort")) {
-                    "invalid ORT binary (${describeFileHeader(file)}); expected ORTM header"
-                } else {
-                    "invalid format (${describeFileHeader(file)})"
-                }
+                val hint = "invalid model file (${describeFileHeader(file)})"
                 corrupt.add("$fileName ($hint)")
                 continue
             }

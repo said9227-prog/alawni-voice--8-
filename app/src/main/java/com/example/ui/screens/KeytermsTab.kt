@@ -91,12 +91,10 @@ fun KeytermsTab(
     ) {
         // Parakeet model and local vocabulary status
         item {
-            val isStreamingSelectedOrActive = activeModelVariant?.supportsKeyterms == true
-            val isStandardOnly = false
+            val isParakeetInstalled = activeModelVariant == ModelVariant.PARAKEET
             val borderColor = when {
                 keytermsActiveOnEngine -> EmeraldPrimary
-                isStandardOnly -> AmberWarning
-                isStreamingSelectedOrActive -> SkyBlueAccent
+                isParakeetInstalled -> SkyBlueAccent
                 else -> MaterialTheme.colorScheme.outline
             }
             AlawniCard(borderColor = borderColor) {
@@ -113,17 +111,16 @@ fun KeytermsTab(
                     StatusPill(
                         label = when {
                             keytermsActiveOnEngine -> "Active ($enabledCount)"
-                            isStreamingSelectedOrActive && keytermBoostEnabled -> "Ready ($enabledCount)"
-                            isStandardOnly -> "Model not installed"
+                            isParakeetInstalled -> "Saved ($enabledCount)"
                             else -> "Saved ($enabledCount)"
                         },
                         color = when {
                             keytermsActiveOnEngine -> EmeraldPrimary
-                            isStandardOnly -> AmberWarning
-                            else -> SkyBlueAccent
+                            isParakeetInstalled -> SkyBlueAccent
+                            else -> AmberWarning
                         },
                         icon = when {
-                            isStandardOnly -> Icons.Default.Warning
+                            !isParakeetInstalled -> Icons.Default.Warning
                             keytermsActiveOnEngine -> Icons.Default.Bolt
                             else -> Icons.Default.Info
                         }
@@ -131,18 +128,11 @@ fun KeytermsTab(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = when {
-                        isStandardOnly ->
-                            "Saved vocabulary terms are not fed into the Parakeet model. Voice commands are matched against app aliases after transcription."
-                        isStreamingSelectedOrActive ->
-                            "These saved terms are separate from the speech model; Parakeet transcribes the audio independently."
-                        else ->
-                            "Add English words and phrases to your local vocabulary list. They are not injected into the Parakeet model."
-                    },
+                    text = "This is a local English vocabulary list. It is not injected into the Parakeet model; voice commands are matched against app aliases after transcription.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (isStandardOnly || activeModelVariant == null) {
+                if (activeModelVariant == null) {
                     Spacer(Modifier.height(10.dp))
                     FilledTonalButton(
                         onClick = onNavigateToModelManager,

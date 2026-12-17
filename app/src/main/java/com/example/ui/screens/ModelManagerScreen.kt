@@ -106,11 +106,7 @@ fun ModelManagerScreen(
 
     if (pendingRemoteSizeBytes != null) {
         val sizeMb = String.format("%.1f", pendingRemoteSizeBytes / (1024.0 * 1024.0))
-        val fileNote = if (selectedVariant == ModelVariant.PARAKEET) {
-            "4 verified files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt"
-        } else {
-            "The package contains exactly four files, all checksum-verified."
-        }
+        val fileNote = "4 verified files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt"
         AlertDialog(
             onDismissRequest = onDismissDownloadConfirm,
             title = { Text("Download ${selectedVariant.displayName}?") },
