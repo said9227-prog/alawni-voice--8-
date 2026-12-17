@@ -40,12 +40,11 @@ class ExampleRobolectricTest {
         composeRule.onAllNodesWithText("ALAWNI VOICE")[0].assertIsDisplayed()
         composeRule.onNodeWithText("Model Not Installed").assertIsDisplayed()
 
-        // Navigate to AI Model Manager and verify both Streaming & Standard variants + download button
+        // Navigate to AI Model Manager and verify the single supported Parakeet English model + download button
         composeRule.onNodeWithTag("bottom_nav_models").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("AI MODEL MANAGER").assertIsDisplayed()
-        composeRule.onNodeWithTag("variant_option_tiny_streaming").assertIsDisplayed()
-        composeRule.onNodeWithTag("variant_option_tiny_standard").assertIsDisplayed()
+        composeRule.onNodeWithTag("variant_option_parakeet").assertIsDisplayed()
         composeRule.onNodeWithTag("model_manager_list")
             .performScrollToNode(hasTestTag("download_model_button"))
         composeRule.waitForIdle()
