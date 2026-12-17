@@ -135,9 +135,9 @@ fun KeytermsTab(
                         isStandardOnly ->
                             "Parakeet's offline transducer accepts a hotword list to help favor configured English app names and command phrases."
                         isStreamingSelectedOrActive ->
-                            "Configured English app names and command phrases are passed to Parakeet as decoding hotwords."
+                            "These saved terms are separate from the speech model; Parakeet transcribes the audio independently."
                         else ->
-                            "Add English app names and complete command phrases. They are saved locally and supplied to Parakeet during decoding."
+                            "Add English words and phrases to your local vocabulary list. They are not injected into the Parakeet model."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,9 +165,9 @@ fun KeytermsTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Enable Parakeet Hotwords", style = MaterialTheme.typography.titleMedium)
+                        Text("Enable Vocabulary List", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "Pass $enabledCount active terms to Parakeet hotword decoding",
+                            text = "$enabledCount vocabulary terms saved locally",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -193,7 +193,7 @@ fun KeytermsTab(
                     modifier = Modifier.testTag("keyterm_boost_slider")
                 )
                 Text(
-                    text = "Higher weight favors configured hotwords during English command recognition.",
+                    text = "This value is stored as a local preference; it does not change Parakeet recognition.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

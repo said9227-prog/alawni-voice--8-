@@ -2,7 +2,7 @@ package com.example.speech
 import kotlinx.serialization.Serializable
 
 enum class ModelVariant(val modelId:String,val displayName:String,val folderName:String,val archCode:Int,val estimatedSizeBytes:Long,val supportsKeyterms:Boolean) {
-    PARAKEET("parakeet-tdt-ctc-110m-en-int8","Parakeet TDT-CTC 110M INT8 (English)","parakeet-tdt-ctc-110m-en-int8",0,136_510_421L,true);
+    PARAKEET("parakeet-tdt-ctc-110m-en-int8","Parakeet TDT-CTC 110M INT8 (English)","parakeet-tdt-ctc-110m-en-int8",0,136_510_421L,false);
     companion object { fun fromNameOrDefault(name:String?):ModelVariant=PARAKEET }
 }
 enum class ModelInstallStatus { NOT_INSTALLED,DOWNLOADING,VERIFYING,READY_UNLOADED,LOADING,READY_LOADED,ERROR }

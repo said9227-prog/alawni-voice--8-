@@ -372,7 +372,7 @@ private fun AppCommandCustomizerDialog(
                         modifier = Modifier.testTag("dialog_check_add_keyterms")
                     )
                     Column {
-                        Text("Add to Parakeet Hotwords", style = MaterialTheme.typography.bodyMedium)
+                        Text("Save command vocabulary term", style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = "Prioritizes app name & phrases during Streaming ASR",
                             style = MaterialTheme.typography.labelSmall,
