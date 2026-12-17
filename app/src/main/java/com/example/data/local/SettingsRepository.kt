@@ -25,7 +25,7 @@ data class AppSettings(
     val customModelTreeUri: String? = null,
     val floatingButtonEnabled: Boolean = false,
     val installedModelVersion: String? = null,
-    val preferredModelVariant: ModelVariant = ModelVariant.TINY_STREAMING,
+    val preferredModelVariant: ModelVariant = ModelVariant.PARAKEET,
     val keytermBoostEnabled: Boolean = true,
     val keytermBoostStrength: Float = 2.0f
 )

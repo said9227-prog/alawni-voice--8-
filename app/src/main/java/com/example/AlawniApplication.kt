@@ -12,7 +12,7 @@ import com.example.service.VoiceSessionCoordinator
 import com.example.speech.AudioCaptureManager
 import com.example.speech.ModelDownloadManager
 import com.example.speech.ModelStorageManager
-import com.example.speech.MoonshineEngine
+import com.example.speech.ParakeetEngine
 
 class AlawniApplication : Application() {
 
@@ -28,7 +28,7 @@ class AlawniApplication : Application() {
         private set
     lateinit var audioCaptureManager: AudioCaptureManager
         private set
-    lateinit var moonshineEngine: MoonshineEngine
+    lateinit var parakeetEngine: ParakeetEngine
         private set
     lateinit var installedAppsProvider: InstalledAppsProvider
         private set
@@ -49,7 +49,7 @@ class AlawniApplication : Application() {
         modelStorageManager = ModelStorageManager(this)
         modelDownloadManager = ModelDownloadManager(modelStorageManager)
         audioCaptureManager = AudioCaptureManager()
-        moonshineEngine = MoonshineEngine(modelStorageManager, performanceTracker)
+        parakeetEngine = ParakeetEngine(modelStorageManager, performanceTracker)
         installedAppsProvider = InstalledAppsProvider(this)
         commandParser = CommandParser(installedAppsProvider)
         actionExecutor = AndroidActionExecutor(this, installedAppsProvider)
@@ -64,7 +64,7 @@ class AlawniApplication : Application() {
         voiceCoordinator = VoiceSessionCoordinator(
             context = this,
             audioCaptureManager = audioCaptureManager,
-            moonshineEngine = moonshineEngine,
+            parakeetEngine = parakeetEngine,
             commandEngine = commandEngine,
             settingsRepository = settingsRepository
         )

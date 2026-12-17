@@ -304,7 +304,7 @@ class FloatingVoiceService : Service() {
         })
         panel.addView(makePanelButton("Unload Model (Free RAM)", "#1E293B") {
             serviceScope.launch {
-                app.moonshineEngine.unloadModel()
+                app.parakeetEngine.unloadModel()
                 quickPanelStatusText?.text = "Model unloaded from RAM"
             }
         })

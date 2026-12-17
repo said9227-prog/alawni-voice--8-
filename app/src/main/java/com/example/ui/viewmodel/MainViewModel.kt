@@ -58,11 +58,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = AppSettings()
     )
 
-    val modelStatus: StateFlow<ModelInstallStatus> = app.moonshineEngine.modelStatus
-    val modelLastError: StateFlow<String?> = app.moonshineEngine.lastError
-    val activeModelVariant: StateFlow<ModelVariant?> = app.moonshineEngine.activeVariant
-    val keytermsActiveOnEngine: StateFlow<Boolean> = app.moonshineEngine.keytermsActiveOnEngine
-    val activeKeytermsCount: StateFlow<Int> = app.moonshineEngine.activeKeytermsCount
+    val modelStatus: StateFlow<ModelInstallStatus> = app.parakeetEngine.modelStatus
+    val modelLastError: StateFlow<String?> = app.parakeetEngine.lastError
+    val activeModelVariant: StateFlow<ModelVariant?> = app.parakeetEngine.activeVariant
+    val keytermsActiveOnEngine: StateFlow<Boolean> = app.parakeetEngine.keytermsActiveOnEngine
+    val activeKeytermsCount: StateFlow<Int> = app.parakeetEngine.activeKeytermsCount
     val downloadState: StateFlow<ModelDownloadState> = app.modelDownloadManager.downloadState
     val voiceSnapshot: StateFlow<VoiceUiSnapshot> = app.voiceCoordinator.uiSnapshot
     val micAmplitude: StateFlow<Float> = app.voiceCoordinator.amplitude
@@ -119,13 +119,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             combine(settings, keyterms) { s, terms -> s to terms }.collect { (s, terms) ->
-                app.moonshineEngine.updateRuntimeConfig(
+                app.parakeetEngine.updateRuntimeConfig(
                     cpuThreads = s.cpuThreads,
                     autoUnloadSeconds = s.autoUnloadSeconds,
                     preferredModelVariant = s.preferredModelVariant
                 )
                 val enabledTerms = terms.filter { it.enabled }.map { it.term }
-                app.moonshineEngine.updateKeytermsConfig(
+                app.parakeetEngine.updateKeytermsConfig(
                     terms = enabledTerms,
                     enabled = s.keytermBoostEnabled,
                     boostStrength = s.keytermBoostStrength
@@ -151,7 +151,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             hasFlashlightHardware = ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
         )
         _installedVariants.value = app.modelStorageManager.detectInstalledVariants()
-        app.moonshineEngine.refreshInstallState()
+        app.parakeetEngine.refreshInstallState()
         app.performanceTracker.sampleSystemMetrics()
     }
 
@@ -171,7 +171,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _integrityReport.value = report
             _modelManifest.value = app.modelStorageManager.readManifest(variant)
             _installedVariants.value = app.modelStorageManager.detectInstalledVariants()
-            app.moonshineEngine.refreshInstallState()
+            app.parakeetEngine.refreshInstallState()
         }
     }
 
@@ -202,12 +202,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _modelManifest.value = app.modelStorageManager.readManifest(variant)
                     _installedVariants.value = app.modelStorageManager.detectInstalledVariants()
                     app.settingsRepository.setInstalledModelVersion(_modelManifest.value?.version ?: variant.modelId)
-                    app.moonshineEngine.refreshInstallState()
+                    app.parakeetEngine.refreshInstallState()
                     _uiBannerMessage.value = "${variant.displayName} downloaded and verified."
                 },
                 onFailure = { err ->
                     _uiBannerMessage.value = err.message ?: "Download failed."
-                    app.moonshineEngine.refreshInstallState()
+                    app.parakeetEngine.refreshInstallState()
                 }
             )
         }
@@ -264,7 +264,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _modelManifest.value = app.modelStorageManager.readManifest(report.variant)
                 _installedVariants.value = app.modelStorageManager.detectInstalledVariants()
                 app.settingsRepository.setInstalledModelVersion(_modelManifest.value?.version ?: report.variant.modelId)
-                app.moonshineEngine.refreshInstallState()
+                app.parakeetEngine.refreshInstallState()
                 _uiBannerMessage.value = "${report.variant.displayName} imported and verified successfully."
             },
             onFailure = { err ->
@@ -280,14 +280,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _integrityReport.value = report
             _modelManifest.value = app.modelStorageManager.readManifest(variant)
             _installedVariants.value = app.modelStorageManager.detectInstalledVariants()
-            app.moonshineEngine.refreshInstallState()
+            app.parakeetEngine.refreshInstallState()
         }
     }
 
     fun deleteModel() {
         val variant = settings.value.preferredModelVariant
         viewModelScope.launch {
-            app.moonshineEngine.unloadModel()
+            app.parakeetEngine.unloadModel()
             app.modelStorageManager.deleteModel(variant)
             val remaining = app.modelStorageManager.detectInstalledVariants()
             _installedVariants.value = remaining
@@ -296,18 +296,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _integrityReport.value = null
             _modelManifest.value = null
-            app.moonshineEngine.refreshInstallState()
+            app.parakeetEngine.refreshInstallState()
             _uiBannerMessage.value = "${variant.displayName} removed from local storage."
         }
     }
 
     fun testModelLoad() {
         viewModelScope.launch {
-            val res = app.moonshineEngine.ensureLoaded()
+            val res = app.parakeetEngine.ensureLoaded()
             _uiBannerMessage.value = res.fold(
                 onSuccess = {
                     val snap = app.performanceTracker.sampleSystemMetrics()
-                    val v = activeModelVariant.value?.displayName ?: "Moonshine Tiny"
+                    val v = activeModelVariant.value?.displayName ?: "Parakeet TDT-CTC 110M"
                     "$v loaded on CPU in ${snap.modelLoadTimeMs} ms."
                 },
                 onFailure = { it.message ?: "Model failed to load." }
@@ -317,7 +317,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun unloadModelNow() {
         viewModelScope.launch {
-            app.moonshineEngine.unloadModel()
+            app.parakeetEngine.unloadModel()
             app.performanceTracker.sampleSystemMetrics()
             _uiBannerMessage.value = "Model unloaded from RAM."
         }

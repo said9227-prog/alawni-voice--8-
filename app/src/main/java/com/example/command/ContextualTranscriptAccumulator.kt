@@ -47,7 +47,7 @@ class ContextualTranscriptAccumulator(
             if (aWords.isEmpty()) return b
             if (bWords.isEmpty()) return a
 
-            // If Moonshine re-emitted the end of A at the start of B, deduplicate overlap (up to 3 words)
+            // If The prior transcript contained overlapping words the end of A at the start of B, deduplicate overlap (up to 3 words)
             val maxOverlap = minOf(3, aWords.size, bWords.size)
             for (overlap in maxOverlap downTo 1) {
                 val tailA = aWords.takeLast(overlap).map { it.lowercase().trimEnd('.', ',', '!', '?') }
