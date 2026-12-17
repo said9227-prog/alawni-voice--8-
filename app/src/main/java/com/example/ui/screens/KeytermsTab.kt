@@ -92,7 +92,7 @@ fun KeytermsTab(
         // Streaming Status Banner
         item {
             val isStreamingSelectedOrActive = activeModelVariant?.supportsKeyterms == true
-            val isStandardOnly = activeModelVariant == ModelVariant.TINY_STANDARD
+            val isStandardOnly = false
             val borderColor = when {
                 keytermsActiveOnEngine -> EmeraldPrimary
                 isStandardOnly -> AmberWarning
@@ -106,7 +106,7 @@ fun KeytermsTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Moonshine Keyterm Boosting",
+                        text = "Parakeet English Hotword Biasing",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -114,7 +114,7 @@ fun KeytermsTab(
                         label = when {
                             keytermsActiveOnEngine -> "Active ($enabledCount)"
                             isStreamingSelectedOrActive && keytermBoostEnabled -> "Ready ($enabledCount)"
-                            isStandardOnly -> "Needs Streaming"
+                            isStandardOnly -> "Model not installed"
                             else -> "Saved ($enabledCount)"
                         },
                         color = when {
@@ -133,11 +133,11 @@ fun KeytermsTab(
                 Text(
                     text = when {
                         isStandardOnly ->
-                            "Keyterm Boosting works only with Moonshine Streaming models. Currently using Standard Tiny — switch to Moonshine Tiny Streaming in AI Model Manager."
+                            "Parakeet's offline transducer accepts a hotword list to help favor configured English app names and command phrases."
                         isStreamingSelectedOrActive ->
-                            "Streaming model selected. Boosted words & full phrases get priority during offline speech recognition so they aren't misheard as similar-sounding words."
+                            "Configured English app names and command phrases are passed to Parakeet as decoding hotwords."
                         else ->
-                            "Add keywords and full spoken phrases below. They will activate automatically as soon as Moonshine Tiny Streaming is installed."
+                            "Add English app names and complete command phrases. They are saved locally and supplied to Parakeet during decoding."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -150,7 +150,7 @@ fun KeytermsTab(
                             .fillMaxWidth()
                             .testTag("go_to_model_manager_button")
                     ) {
-                        Text("Open AI Model Manager (Get Streaming Model)")
+                        Text("Open AI Model Manager (Download Parakeet)")
                     }
                 }
             }
@@ -165,9 +165,9 @@ fun KeytermsTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Enable Keyterm Boosting", style = MaterialTheme.typography.titleMedium)
+                        Text("Enable Parakeet Hotwords", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "Pass $enabledCount active terms to Moonshine Streaming",
+                            text = "Pass $enabledCount active terms to Parakeet hotword decoding",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -193,7 +193,7 @@ fun KeytermsTab(
                     modifier = Modifier.testTag("keyterm_boost_slider")
                 )
                 Text(
-                    text = "Higher weight favors your keyterms more strongly; 2.0x is balanced.",
+                    text = "Higher weight favors configured hotwords during English command recognition.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

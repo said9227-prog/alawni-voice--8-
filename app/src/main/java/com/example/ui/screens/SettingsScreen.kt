@@ -49,7 +49,7 @@ fun SettingsScreen(
 
         item {
             AlawniCard {
-                Text("CPU Thread Limit (Moonshine Tiny)", style = MaterialTheme.typography.titleMedium)
+                Text("CPU Thread Limit (Parakeet)", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Recommended: 2 threads to balance speed and heat on MT6765. Never assumes GPU acceleration.",

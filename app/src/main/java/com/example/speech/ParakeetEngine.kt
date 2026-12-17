@@ -18,7 +18,7 @@ data class TranscriptionResult(val text:String,val confidence:Float,val recognit
 class ParakeetEngine(private val storageManager:ModelStorageManager,private val performanceTracker:PerformanceTracker){
  private val mutex=Mutex();private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
  private var recognizer:OfflineRecognizer?=null;private var unloadJob:Job?=null
- private var cpuThreads=2;private var autoUnloadSeconds=90;private var terms:List<String> = emptyList();private var termsEnabled=true
+ private var cpuThreads=2;private var autoUnloadSeconds=90;private var terms:List<String> = emptyList();private var termsEnabled=true;private var hotwordBoost=1.5f
  private val _modelStatus=MutableStateFlow(if(storageManager.hasAllRequiredFiles())ModelInstallStatus.READY_UNLOADED else ModelInstallStatus.NOT_INSTALLED)
  val modelStatus:StateFlow<ModelInstallStatus> = _modelStatus.asStateFlow()
  private val _lastError=MutableStateFlow<String?>(null);val lastError:StateFlow<String?> = _lastError.asStateFlow()
@@ -29,7 +29,7 @@ class ParakeetEngine(private val storageManager:ModelStorageManager,private val 
  fun updateKeytermsConfig(terms:List<String>,enabled:Boolean,boostStrength:Float){
   val clean=terms.map{it.trim()}.filter{it.isNotBlank()}.distinct().take(100)
   if(clean==this.terms&&enabled==termsEnabled)return
-  this.terms=clean;termsEnabled=enabled;_activeKeytermsCount.value=if(enabled)clean.size else 0
+  this.terms=clean;termsEnabled=enabled;this.hotwordBoost=boostStrength.coerceIn(0.5f,5f);_activeKeytermsCount.value=if(enabled)clean.size else 0
   scope.launch{mutex.withLock{runCatching{recognizer?.release()};recognizer=null;_keytermsActiveOnEngine.value=false;if(storageManager.hasAllRequiredFiles())_modelStatus.value=ModelInstallStatus.READY_UNLOADED}}
  }
  fun refreshInstallState(){if(_modelStatus.value in listOf(ModelInstallStatus.LOADING,ModelInstallStatus.DOWNLOADING,ModelInstallStatus.VERIFYING))return;val installed=storageManager.hasAllRequiredFiles(ModelVariant.PARAKEET);_activeVariant.value=if(installed)ModelVariant.PARAKEET else null;_modelStatus.value=when{recognizer!=null->ModelInstallStatus.READY_LOADED;installed->ModelInstallStatus.READY_UNLOADED;else->ModelInstallStatus.NOT_INSTALLED}}
@@ -42,7 +42,7 @@ class ParakeetEngine(private val storageManager:ModelStorageManager,private val 
    val hot=File(dir,"hotwords.txt")
    val hotPath=if(termsEnabled&&terms.isNotEmpty()){hot.writeText(terms.joinToString("\n"));hot.absolutePath}else{hot.delete();""}
    val mc=OfflineModelConfig(transducer=OfflineTransducerModelConfig(encoder=File(dir,"encoder.int8.onnx").absolutePath,decoder=File(dir,"decoder.int8.onnx").absolutePath,joiner=File(dir,"joiner.int8.onnx").absolutePath),tokens=File(dir,"tokens.txt").absolutePath,numThreads=cpuThreads,provider="cpu",modelType="nemo_transducer")
-   val cfg=OfflineRecognizerConfig(featConfig=FeatureConfig(sampleRate=16000,featureDim=80),modelConfig=mc,decodingMethod="greedy_search",hotwordsFile=hotPath,hotwordsScore=1.5f)
+   val cfg=OfflineRecognizerConfig(featConfig=FeatureConfig(sampleRate=16000,featureDim=80),modelConfig=mc,decodingMethod="greedy_search",hotwordsFile=hotPath,hotwordsScore=hotwordBoost)
    recognizer=OfflineRecognizer(config=cfg)
    performanceTracker.recordModelLoadTime((SystemClock.elapsedRealtime()-started).coerceAtLeast(1L))
    _keytermsActiveOnEngine.value=hotPath.isNotBlank();_modelStatus.value=ModelInstallStatus.READY_LOADED;scheduleAutoUnload();Result.success(Unit)

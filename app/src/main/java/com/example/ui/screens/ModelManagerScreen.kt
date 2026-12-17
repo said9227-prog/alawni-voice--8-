@@ -106,10 +106,10 @@ fun ModelManagerScreen(
 
     if (pendingRemoteSizeBytes != null) {
         val sizeMb = String.format("%.1f", pendingRemoteSizeBytes / (1024.0 * 1024.0))
-        val fileNote = if (selectedVariant == ModelVariant.TINY_STREAMING) {
-            "8 streaming files including encoder.ort, decoder_kv.ort, cross_kv.ort, tokenizer.bin, and streaming_config.json"
+        val fileNote = if (selectedVariant == ModelVariant.PARAKEET) {
+            "4 verified files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt"
         } else {
-            "3 files: encoder_model.ort, decoder_model_merged.ort, tokenizer.bin"
+            "3 files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt"
         }
         AlertDialog(
             onDismissRequest = onDismissDownloadConfirm,
@@ -148,7 +148,7 @@ fun ModelManagerScreen(
         item {
             SectionTitle(
                 title = "AI MODEL MANAGER",
-                subtitle = "On-device Moonshine management — Streaming enables Keyterm Boosting"
+                subtitle = "On-device Parakeet TDT-CTC 110M INT8 English model"
             )
         }
 
@@ -158,7 +158,7 @@ fun ModelManagerScreen(
                 Text("Select Model Architecture", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Keyterm Boosting (prioritizing words & phrases like Camera, WhatsApp, Open Camera) requires Moonshine Tiny Streaming.",
+                    text = "Parakeet runs fully offline after its English model package is downloaded. English command names can be configured as hotwords.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -397,7 +397,7 @@ fun ModelManagerScreen(
                 Text("Import Model Offline (SAF)", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Auto-detects Moonshine Tiny Streaming (8 files) or Standard (3 files) from Download folder or File Manager without broad storage permissions.",
+                    text = "Imports the four Parakeet ONNX/token files from Downloads or the Android file picker, verifies SHA-256, and copies them into private app storage.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
