@@ -24,11 +24,9 @@ class ModelStorageManager(private val context: Context) {
  const val MODEL_FOLDER_NAME="parakeet-tdt-ctc-110m-en-int8"
  const val ESTIMATED_MODEL_SIZE_BYTES=136_510_421L
  val REQUIRED_MODEL_FILES=listOf("encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt")
- val STREAMING_REQUIRED_FILES=REQUIRED_MODEL_FILES
- val OPTIONAL_MODEL_FILES=listOf("config.json","manifest.json")
+  val OPTIONAL_MODEL_FILES=listOf("config.json","manifest.json")
  private val MIN_FILE_SIZES=mapOf("encoder.int8.onnx" to 120_000_000L,"decoder.int8.onnx" to 3_000_000L,"joiner.int8.onnx" to 1_000_000L,"tokens.txt" to 9_000L)
- private val STREAMING_EXPECTED_FILE_SIZES=emptyMap<String,Long>()
- private val EXPECTED_SHA256=mapOf(
+  private val EXPECTED_SHA256=mapOf(
  "encoder.int8.onnx" to "0f35509ddeb9b39002fb077d979a9fe74f06eb0bc4dd5c34f512f82e5111d657",
  "decoder.int8.onnx" to "f7c331c5504c2e593c76ed22b728e3f554af6c4a383dde862e719ced08b1da19",
  "joiner.int8.onnx" to "bf7dff69e9f2cdbe9943d70da358f38b361c115ba0105bae7e908e0d6ec782f6",
@@ -40,10 +38,10 @@ class ModelStorageManager(private val context: Context) {
         ignoreUnknownKeys = true
     }
 
-    fun requiredFilesFor(variant: ModelVariant): List<String> = REQUIRED_MODEL_FILES
+    fun requiredFilesFor(@Suppress("UNUSED_PARAMETER") variant: ModelVariant): List<String> = REQUIRED_MODEL_FILES
 
     fun allAllowedFilenames(): Set<String> =
-        (REQUIRED_MODEL_FILES + STREAMING_REQUIRED_FILES + OPTIONAL_MODEL_FILES).toSet()
+        (REQUIRED_MODEL_FILES + OPTIONAL_MODEL_FILES).toSet()
 
     fun getInternalModelDir(variant: ModelVariant = ModelVariant.PARAKEET): File =
         File(context.filesDir, "models/${variant.folderName}").apply { mkdirs() }
@@ -221,7 +219,7 @@ class ModelStorageManager(private val context: Context) {
                 version = "sherpa-onnx-1.13.8-int8",
                 architecture = "nemo_transducer",
                 archCode = 0,
-                supportsKeyterms = true,
+                supportsKeyterms = false,
                 files = entries,
                 installedAtEpochMs = System.currentTimeMillis()
             )
@@ -348,7 +346,7 @@ class ModelStorageManager(private val context: Context) {
                 STREAMING_EXPECTED_FILE_SIZES[fileName]
             } else null
             if (expectedExactSize != null && len != expectedExactSize) {
-                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Parakeet Tiny Streaming 26.11.02)")
+                corrupt.add("$fileName (wrong model/version: $len bytes; expected $expectedExactSize bytes for Parakeet TDT-CTC 110M INT8)")
                 continue
             }
             if (!isValidModelFile(file, fileName)) {

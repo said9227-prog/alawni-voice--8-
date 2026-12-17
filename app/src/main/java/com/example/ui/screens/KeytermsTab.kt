@@ -89,7 +89,7 @@ fun KeytermsTab(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Streaming Status Banner
+        // Parakeet model and local vocabulary status
         item {
             val isStreamingSelectedOrActive = activeModelVariant?.supportsKeyterms == true
             val isStandardOnly = false
@@ -106,7 +106,7 @@ fun KeytermsTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Parakeet English Hotword Biasing",
+                        text = "Saved English Vocabulary",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f)
                     )
@@ -133,7 +133,7 @@ fun KeytermsTab(
                 Text(
                     text = when {
                         isStandardOnly ->
-                            "Parakeet's offline transducer accepts a hotword list to help favor configured English app names and command phrases."
+                            "Saved vocabulary terms are not fed into the Parakeet model. Voice commands are matched against app aliases after transcription."
                         isStreamingSelectedOrActive ->
                             "These saved terms are separate from the speech model; Parakeet transcribes the audio independently."
                         else ->
@@ -156,7 +156,7 @@ fun KeytermsTab(
             }
         }
 
-        // Master Boost Controls
+        // Local vocabulary preferences
         item {
             AlawniCard {
                 Row(
@@ -180,7 +180,7 @@ fun KeytermsTab(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Boost Weight: ${String.format("%.1fx", keytermBoostStrength)}",
+                    text = "Saved preference weight: ${String.format("%.1fx", keytermBoostStrength)}",
                     style = MaterialTheme.typography.labelLarge,
                     color = SkyBlueAccent
                 )

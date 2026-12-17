@@ -10,7 +10,7 @@ enum class ModelInstallStatus { NOT_INSTALLED,DOWNLOADING,VERIFYING,READY_UNLOAD
 @Serializable data class ModelManifest(
  val modelName:String="Parakeet TDT-CTC 110M INT8 (English)",val modelId:String="parakeet-tdt-ctc-110m-en-int8",
  val version:String="sherpa-onnx-1.13.8-int8",val architecture:String="nemo_transducer",val archCode:Int=0,
- val supportsKeyterms:Boolean=false,val runtimePackage:String="com.k2fsa:sherpa-onnx:1.13.8",
+ val supportsKeyterms:Boolean=false,val runtimePackage:String="sherpa-onnx-1.13.8.aar",
  val license:String="CC BY 4.0",val files:List<ModelFileEntry> = emptyList(),val installedAtEpochMs:Long=0L
 )
 data class ModelIntegrityReport(val isValid:Boolean,val runtimeCompatible:Boolean,val totalSizeBytes:Long,val checkedFiles:List<String>,val missingFiles:List<String>,val corruptFiles:List<String>,val summary:String,val variant:ModelVariant=ModelVariant.PARAKEET)

@@ -95,9 +95,8 @@ jobs:
           echo "APK_SIZE=$(du -h "$APK" | cut -f1)" >> "$GITHUB_ENV"
           echo "APK verification: SUCCESS"
 
-      - name: Run unit tests (non-blocking for APK delivery)
+      - name: Run unit tests
         id: unit_tests
-        continue-on-error: true
         run: ./gradlew --no-daemon --stacktrace --no-configuration-cache :app:testDebugUnitTest
 
       - name: Upload APK artifact

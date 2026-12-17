@@ -109,7 +109,7 @@ fun ModelManagerScreen(
         val fileNote = if (selectedVariant == ModelVariant.PARAKEET) {
             "4 verified files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, and tokens.txt"
         } else {
-            "3 files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt"
+            "The package contains exactly four files, all checksum-verified."
         }
         AlertDialog(
             onDismissRequest = onDismissDownloadConfirm,
@@ -158,7 +158,7 @@ fun ModelManagerScreen(
                 Text("Select Model Architecture", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Parakeet runs fully offline after its English model package is downloaded. English command names can be configured as hotwords.",
+                    text = "Parakeet runs fully offline after its English model package is downloaded. Voice commands are matched against configured app aliases after transcription.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

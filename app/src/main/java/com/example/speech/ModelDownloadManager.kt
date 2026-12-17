@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 class ModelDownloadManager(private val storageManager:ModelStorageManager,private val client:OkHttpClient=OkHttpClient.Builder().connectTimeout(30,TimeUnit.SECONDS).readTimeout(90,TimeUnit.SECONDS).followRedirects(true).build()){
  private val _downloadState=MutableStateFlow(ModelDownloadState()); val downloadState:StateFlow<ModelDownloadState> = _downloadState.asStateFlow()
  @Volatile private var activeJob:Job?=null
- fun resolveOfficialTinyFiles(variant:ModelVariant=ModelVariant.PARAKEET):List<ResolvedRemoteFile>{
+ fun resolveParakeetFiles(variant:ModelVariant=ModelVariant.PARAKEET):List<ResolvedRemoteFile>{
   val base="https://huggingface.co/krut42/voice-parakeet-tdt-110m-en-int8/resolve/main"
   return listOf(
    ResolvedRemoteFile("encoder.int8.onnx",listOf("$base/encoder.int8.onnx"),131113202L,"0f35509ddeb9b39002fb077d979a9fe74f06eb0bc4dd5c34f512f82e5111d657"),
@@ -22,9 +22,9 @@ class ModelDownloadManager(private val storageManager:ModelStorageManager,privat
    ResolvedRemoteFile("joiner.int8.onnx",listOf("$base/joiner.int8.onnx"),1411403L,"bf7dff69e9f2cdbe9943d70da358f38b361c115ba0105bae7e908e0d6ec782f6"),
    ResolvedRemoteFile("tokens.txt",listOf("$base/tokens.txt"),9953L,"450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10"))
  }
- suspend fun fetchTotalRemoteSizeBytes(variant:ModelVariant=ModelVariant.PARAKEET)=resolveOfficialTinyFiles(variant).sumOf{it.expectedSizeBytes}
+ suspend fun fetchTotalRemoteSizeBytes(variant:ModelVariant=ModelVariant.PARAKEET)=resolveParakeetFiles(variant).sumOf{it.expectedSizeBytes}
  suspend fun downloadModel(customTreeUri:String?,variant:ModelVariant=ModelVariant.PARAKEET):Result<ModelIntegrityReport> = coroutineScope{
-  activeJob=coroutineContext[Job]; val dir=storageManager.getStagingDir(variant).apply{mkdirs()}; val files=resolveOfficialTinyFiles(variant); val total=files.sumOf{it.expectedSizeBytes}
+  activeJob=coroutineContext[Job]; val dir=storageManager.getStagingDir(variant).apply{mkdirs()}; val files=resolveParakeetFiles(variant); val total=files.sumOf{it.expectedSizeBytes}
   _downloadState.value=ModelDownloadState(isDownloading=true,totalFiles=files.size,totalBytes=total,statusText="Downloading Parakeet English model…")
   try{
    withContext(Dispatchers.IO){var base=0L; files.forEachIndexed{idx,f->if(!isActive)throw CancellationException("Cancelled");val part=File(dir,"${f.name}.part");val dst=File(dir,f.name)
