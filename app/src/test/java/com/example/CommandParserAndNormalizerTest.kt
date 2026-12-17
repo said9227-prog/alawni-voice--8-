@@ -9,7 +9,7 @@ import com.example.command.DefaultKeyterms
 import com.example.command.InstalledAppInfo
 import com.example.command.TextNormalizer
 import com.example.data.local.CommandAliasEntity
-import com.example.speech.MoonshineEngine
+import com.example.speech.ParakeetEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -141,7 +141,7 @@ class CommandParserAndNormalizerTest {
 
     @Test
     fun `keyterm sanitizer strips commas and deduplicates case-insensitively`() {
-        val sanitized = MoonshineEngine.sanitizeKeyterms(
+        val sanitized = ParakeetEngine.sanitizeKeyterms(
             listOf("Camera, Settings", "whatsapp", "  WhatsApp  ", "Open   Camera", "", " , ")
         )
         assertEquals(listOf("Camera Settings", "whatsapp", "Open Camera"), sanitized)

@@ -12,7 +12,7 @@ class ModelStorageAndIntegrityTest {
  }
  @Test fun legacyPreferencesResolveToParakeetOnly(){
   assertEquals(ModelVariant.PARAKEET,ModelVariant.fromNameOrDefault(null))
-  assertEquals(ModelVariant.PARAKEET,ModelVariant.fromNameOrDefault("moonshine-tiny-streaming-en"))
-  assertFalse(ModelVariant.PARAKEET.modelId.contains("moonshine"))
+  assertEquals(ModelVariant.PARAKEET,ModelVariant.fromNameOrDefault("legacy-asr-package"))
+  assertFalse(ModelVariant.PARAKEET.modelId.contains("legacy-asr"))
  }
 }

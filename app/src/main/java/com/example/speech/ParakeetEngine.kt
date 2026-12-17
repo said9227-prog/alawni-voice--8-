@@ -16,6 +16,13 @@ import java.io.File
 
 data class TranscriptionResult(val text:String,val confidence:Float,val recognitionTimeMs:Long,val audioProcessingTimeMs:Long)
 class ParakeetEngine(private val storageManager:ModelStorageManager,private val performanceTracker:PerformanceTracker){
+ companion object {
+  fun sanitizeKeyterms(terms:List<String>):List<String> {
+   val seen=mutableSetOf<String>()
+   return terms.map { it.replace(","," ").replace(Regex("\\s+")," ").trim() }
+    .filter { it.isNotBlank() && seen.add(it.lowercase()) }.take(100)
+  }
+ }
  private val mutex=Mutex();private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
  private var recognizer:OfflineRecognizer?=null;private var unloadJob:Job?=null
  private var cpuThreads=2;private var autoUnloadSeconds=90;private var terms:List<String> = emptyList();private var termsEnabled=true;private var hotwordBoost=1.5f
@@ -27,7 +34,7 @@ class ParakeetEngine(private val storageManager:ModelStorageManager,private val 
  private val _activeKeytermsCount=MutableStateFlow(0);val activeKeytermsCount:StateFlow<Int> = _activeKeytermsCount.asStateFlow()
  fun updateRuntimeConfig(cpuThreads:Int,autoUnloadSeconds:Int,preferredModelVariant:ModelVariant=ModelVariant.PARAKEET){this.cpuThreads=cpuThreads.coerceIn(1,2);this.autoUnloadSeconds=autoUnloadSeconds.coerceIn(30,600);refreshInstallState()}
  fun updateKeytermsConfig(terms:List<String>,enabled:Boolean,boostStrength:Float){
-  val clean=terms.map{it.trim()}.filter{it.isNotBlank()}.distinct().take(100)
+  val clean=sanitizeKeyterms(terms)
   if(clean==this.terms&&enabled==termsEnabled)return
   this.terms=clean;termsEnabled=enabled;this.hotwordBoost=boostStrength.coerceIn(0.5f,5f);_activeKeytermsCount.value=if(enabled)clean.size else 0
   scope.launch{mutex.withLock{runCatching{recognizer?.release()};recognizer=null;_keytermsActiveOnEngine.value=false;if(storageManager.hasAllRequiredFiles())_modelStatus.value=ModelInstallStatus.READY_UNLOADED}}
